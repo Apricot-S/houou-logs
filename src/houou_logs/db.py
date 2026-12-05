@@ -362,7 +362,7 @@ def reset_log_contents(cursor: sqlite3.Cursor, log_ids: Iterable[str]) -> None:
         sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER,
     )
     for ids in batched(log_ids, max_parameters):
-        placeholders = ", ".join("?" for _ in ids)
+        placeholders = ", ".join(["?"] * len(ids))
         cursor.execute(
             f"""
             UPDATE logs SET is_processed = 0, was_error = 0, log = NULL
