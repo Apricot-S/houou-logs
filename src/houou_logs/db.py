@@ -7,6 +7,7 @@ import sys
 from collections.abc import Generator, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from itertools import batched
 from pathlib import Path
 
 SQLITE_INTEGER_MAX = 2**63 - 1
@@ -357,13 +358,18 @@ def count_all_ids(cursor: sqlite3.Cursor) -> int:
 
 
 def reset_log_contents(cursor: sqlite3.Cursor, log_ids: Iterable[str]) -> None:
-    cursor.executemany(
-        """
-        UPDATE logs SET is_processed = 0, was_error = 0, log = NULL
-        WHERE id = ?;
-        """,
-        ((log_id,) for log_id in log_ids),
+    max_parameters = cursor.connection.getlimit(
+        sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER,
     )
+    for ids in batched(log_ids, max_parameters):
+        placeholders = ", ".join(["?"] * len(ids))
+        cursor.execute(
+            f"""
+            UPDATE logs SET is_processed = 0, was_error = 0, log = NULL
+            WHERE id IN ({placeholders});
+            """,  # noqa: S608
+            ids,
+        )
 
 
 def update_fetch_attempt_time(
