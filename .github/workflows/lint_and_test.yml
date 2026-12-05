@@ -1,0 +1,92 @@
+name: Lints and tests
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - '**/*.py'
+      - .pre-commit-config.yaml
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/lint_and_test.yml
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - '**/*.py'
+      - .pre-commit-config.yaml
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/lint_and_test.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MIN_PYTHON_VERSION: "3.12"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.MIN_PYTHON_VERSION }}
+
+      - name: Install the latest version of uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install lint tools
+        run: uv sync --locked --no-default-groups --group hooks --no-install-project
+
+      - name: Run pre-commit hooks
+        run: uv run --no-sync prek run --all-files
+
+  tests:
+    needs: [lint]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        os:
+          - ubuntu-latest
+        python-version:
+          - "3.12"
+          - "3.13"
+          - "3.14"
+          - "3.14t"
+          - "3.15"
+          - "3.15t"
+        include:
+          - os: windows-latest
+            python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.12"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install the latest version of uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install test dependencies
+        run: uv sync --locked --no-default-groups --group test
+
+      - name: Test with python ${{ matrix.python-version }}
+        run: uv run --no-sync pytest

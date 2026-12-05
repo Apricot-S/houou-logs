@@ -38,8 +38,11 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    { include-group = "hooks" },
+]
+hooks = [
+    "prek>=0.6.0,<0.7",
     { include-group = "lint" },
-    { include-group = "test" },
     { include-group = "typing" },
 ]
 lint = [
@@ -52,6 +55,7 @@ test = [
 typing = [
     "ty>=1.2.0,<2",
     "types-tqdm>=4.70.0.20260805",
+    { include-group = "test" },  # ty checks package tests too.
 ]
 
 [tool.ruff]
