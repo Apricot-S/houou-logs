@@ -5,7 +5,7 @@
 import gzip
 import sqlite3
 import xml.etree.ElementTree as ET
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -363,14 +363,10 @@ def test_validate_interrupted_batch_preserves_committed_batches(
         cursor: sqlite3.Cursor,
         batch_ids: Iterable[str],
     ) -> None:
-        def interrupted_ids() -> Iterator[str]:
-            for log_id in batch_ids:
-                yield log_id
-                # Fail after executemany updates the first entry.
-                if stage == "reset" and log_id == log_ids[2]:
-                    raise error_type
-
-        original_reset(cursor, interrupted_ids())
+        ids = tuple(batch_ids)
+        original_reset(cursor, ids)
+        if stage == "reset" and log_ids[2] in ids:
+            raise error_type
 
     monkeypatch.setattr(validate_module, "is_valid_log_content", check_content)
     monkeypatch.setattr(db, "reset_log_contents", reset_contents)
