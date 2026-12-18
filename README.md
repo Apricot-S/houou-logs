@@ -9,12 +9,14 @@ Tools to download Houou (Phoenix) logs from tenhou.net
 >
 > - <https://x.com/i/status/2052271028982931548>
 
+<!-- -->
+
 > [!WARNING]
-> Tenhou allows only **one session** to download logs at a time.  
+> Tenhou allows only **one session** to download logs at a time.\
 > Running multiple instances (e.g., via multiple terminals or background processes) **violates Tenhou's terms of use** and may result in access restrictions or bans.
 >
-> This tool is designed to operate with a **single session only**, in accordance with Tenhou's policy.  
-> While it does not prevent concurrent execution at the system level,  
+> This tool is designed to operate with a **single session only**, in accordance with Tenhou's policy.\
+> While it does not prevent concurrent execution at the system level,\
 > **do not attempt to run multiple sessions simultaneously.**
 >
 > References:
@@ -70,12 +72,14 @@ Example:
 Import log IDs for the year 2009.
 
 1. Download the archive file manually: `https://tenhou.net/sc/raw/scraw2009.zip`
+
 2. Place the file in the current working directory.
+
 3. Run:
 
-    ```sh
-    houou-logs import db/2009.db scraw2009.zip
-    ```
+   ```sh
+   houou-logs import db/2009.db scraw2009.zip
+   ```
 
 ### Fetch latest log IDs
 
@@ -167,11 +171,11 @@ houou-logs download <db-path> [--players <PLAYERS>] [--length <LENGTH>] [--limit
 
 Options:
 
-- `-p`, `--players <PLAYERS>`  
+- `-p`, `--players <PLAYERS>`\
   Number of players (`4` or `3`). If omitted, both are included.
-- `-l`, `--length <LENGTH>`  
+- `-l`, `--length <LENGTH>`\
   Game length: `t` for tonpu (East Only), `h` for hanchan (Two-Wind Match). If omitted, both are included.
-- `--limit <LIMIT>`  
+- `--limit <LIMIT>`\
   Max number of logs to process, including failures. If omitted, all available logs are processed.
 
 Example:
@@ -232,13 +236,13 @@ houou-logs export <db-path> <output-dir> [--players <PLAYERS>] [--length <LENGTH
 
 Options:
 
-- `-p`, `--players <PLAYERS>`  
+- `-p`, `--players <PLAYERS>`\
   Number of players (`4` or `3`). If omitted, both are included.
-- `-l`, `--length <LENGTH>`  
+- `-l`, `--length <LENGTH>`\
   Game length: `t` for tonpu (East Only), `h` for hanchan (Two-Wind Match). If omitted, both are included.
-- `--limit <LIMIT>`  
+- `--limit <LIMIT>`\
   Max number of logs to export. If omitted, all available logs are exported.
-- `--offset <OFFSET>`  
+- `--offset <OFFSET>`\
   Number of logs to skip before starting export. Default is `0`. Ignored if `--limit` is not specified.
 
 Example:
