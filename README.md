@@ -5,8 +5,9 @@ Tools to download Houou (Phoenix) logs from tenhou.net
 > [!CAUTION]
 > Tenhou prohibits redistribution of game logs. Do not publish, share, mirror, or redistribute downloaded log data.
 >
-> Source:
+> References:
 >
+> - <https://tenhou.net/sc/raw/>
 > - <https://x.com/i/status/2052271028982931548>
 
 <!-- -->
