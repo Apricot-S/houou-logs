@@ -73,9 +73,9 @@ Import log IDs for the year 2009.
 
 1. Download the archive file manually: `https://tenhou.net/sc/raw/scraw2009.zip`
 
-1. Place the file in the current working directory.
+2. Place the file in the current working directory.
 
-1. Run:
+3. Run:
 
    ```sh
    houou-logs import db/2009.db scraw2009.zip
