@@ -67,15 +67,15 @@ houou-logs import db/2009.db scraw2009.zip
 > Houou games are available from 2009 onward.
 > The yearly archive URL (`https://tenhou.net/sc/raw/scrawYYYY.zip`) currently returns HTTP 404.
 
-**Rerunning an import**
+#### Rerunning an import
 
 The command saves each list file only after reading and inserting all its entries.
 You can rerun the same archive safely. Existing IDs are ignored.
 Importing IDs does not update the FileIndex used by `fetch`.
 
-| Condition | What happens |
-| --- | --- |
-| Invalid log ID | The command reports the ID, skips it, and continues. |
+| Condition                   | What happens                                                                        |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| Invalid log ID              | The command reports the ID, skips it, and continues.                                |
 | A list file fails to import | The command rolls back changes for that file and stops. Earlier files remain saved. |
 
 ### Fetch latest log IDs
@@ -87,28 +87,28 @@ The command compares file sizes in Tenhou's FileIndex to skip unchanged list fil
 houou-logs fetch <db-path> [--archive]
 ```
 
-| Mode | Date range | Example |
-| --- | --- | --- |
-| Default | Latest 7 days | `houou-logs fetch db/current-year.db` |
+| Mode        | Date range                                | Example                                         |
+| ----------- | ----------------------------------------- | ----------------------------------------------- |
+| Default     | Latest 7 days                             | `houou-logs fetch db/current-year.db`           |
 | `--archive` | January 1 of this year through 7 days ago | `houou-logs fetch db/current-year.db --archive` |
 
-**Update interval**
+#### Update interval
 
 Wait **20 minutes** between FileIndex requests in the same mode.
 Each mode tracks its own attempts, including failed requests.
 If you run the same mode too soon, the command exits successfully without requesting the FileIndex.
 
-**List file errors**
+#### List file errors
 
-| Condition | What happens |
-| --- | --- |
-| HTTP 408, 429, 5xx, or a network error | The command counts the file as failed and stops without retrying. |
+| Condition                                                | What happens                                                         |
+| -------------------------------------------------------- | -------------------------------------------------------------------- |
+| HTTP 408, 429, 5xx, or a network error                   | The command counts the file as failed and stops without retrying.    |
 | Other HTTP errors (such as 404) or invalid file contents | The command reports the failed file and continues with the next one. |
 
 Successful imports remain saved. Run `fetch` again after the update interval to retry failed and pending files.
 If Tenhou sends `Retry-After`, use the displayed delay in seconds or HTTP date to plan your next attempt.
 
-**Summary**
+#### Fetch summary
 
 - **Inserted IDs** — New IDs saved to the database.
 - **Files fetched** — List files imported successfully.
@@ -130,7 +130,7 @@ houou-logs yakuman <db-path> <year> <month>
 houou-logs yakuman db/yakuman.db 2007 01
 ```
 
-**Coverage**
+#### Coverage
 
 - Records start in October 2006.
 - The search covers all four-player tables, including Houou (Phoenix).
@@ -151,25 +151,25 @@ houou-logs download <db-path> [--players <PLAYERS>] [--length <LENGTH>] [--limit
 houou-logs download db/2024.db --players 3 --length h --limit 50
 ```
 
-**Options**
+#### Download options
 
-| Option | Values | Default |
-| --- | --- | --- |
-| `-p`, `--players` | `4` or `3` players | Both |
-| `-l`, `--length` | `t` for tonpu (East only) or `h` for hanchan (two winds) | Both |
-| `--limit` | Maximum number of logs to process, including failures | All matching undownloaded logs |
+| Option            | Values                                                   | Default                        |
+| ----------------- | -------------------------------------------------------- | ------------------------------ |
+| `-p`, `--players` | `4` or `3` players                                       | Both                           |
+| `-l`, `--length`  | `t` for tonpu (East only) or `h` for hanchan (two winds) | Both                           |
+| `--limit`         | Maximum number of logs to process, including failures    | All matching undownloaded logs |
 
-**Download errors**
+#### Download errors
 
-| Condition | What happens |
-| --- | --- |
-| HTTP 408, 429, 5xx, or a network error | The command stops without retrying. The affected ID and remaining IDs stay unprocessed. |
+| Condition                                                                    | What happens                                                                                                             |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| HTTP 408, 429, 5xx, or a network error                                       | The command stops without retrying. The affected ID and remaining IDs stay unprocessed.                                  |
 | Other HTTP errors (such as 404), missing log content, or compression failure | The command marks the ID as processed with an error and continues. Later runs skip it until it is reset to undownloaded. |
 
 After a temporary error, run `download` again to resume. Previously saved logs are preserved.
 If Tenhou sends `Retry-After`, wait for the displayed number of seconds or until the displayed HTTP date.
 
-**Summary**
+#### Download summary
 
 - **Processed** — Successful downloads plus failures.
 - **Downloaded** — Logs saved successfully.
@@ -192,11 +192,11 @@ houou-logs validate <db-path>
 houou-logs validate db/2024.db
 ```
 
-**Validation errors**
+#### Validation errors
 
-| Condition | What happens |
-| --- | --- |
-| Invalid or unreadable log | The command resets the ID to undownloaded. Run `download` again to retrieve it. |
+| Condition                   | What happens                                                                                          |
+| --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Invalid or unreadable log   | The command resets the ID to undownloaded. Run `download` again to retrieve it.                       |
 | Interruption or I/O failure | Resets from completed batches remain saved. The current batch and unchecked entries remain unchanged. |
 
 The command saves resets after each batch of up to **1,000 entries**.
@@ -205,7 +205,7 @@ The command saves resets after each batch of up to **1,000 entries**.
 > Some logs contain malformed XML at the source.
 > For example, [#43](https://github.com/Apricot-S/houou-logs/issues/43) reports duplicate `owari` attributes on a `RYUUKYOKU` element.
 
-**Summary**
+#### Validation summary
 
 - **Checked** — Downloaded logs examined.
 - **Valid** — Logs that parsed successfully.
@@ -227,30 +227,30 @@ houou-logs export <db-path> <output-dir> [--players <PLAYERS>] [--length <LENGTH
 houou-logs export db/2024.db xml/2024/4p/tonpu --players 4 --length t --limit 100 --offset 50
 ```
 
-**Options**
+#### Export options
 
-| Option | Values | Default |
-| --- | --- | --- |
-| `-p`, `--players` | `4` or `3` players | Both |
-| `-l`, `--length` | `t` for tonpu (East only) or `h` for hanchan (two winds) | Both |
-| `--limit` | Maximum number of logs to export | All matching logs |
-| `--offset` | Number of matching logs to skip. Ignored without `--limit`. | `0` |
+| Option            | Values                                                      | Default           |
+| ----------------- | ----------------------------------------------------------- | ----------------- |
+| `-p`, `--players` | `4` or `3` players                                          | Both              |
+| `-l`, `--length`  | `t` for tonpu (East only) or `h` for hanchan (two winds)    | Both              |
+| `--limit`         | Maximum number of logs to export                            | All matching logs |
+| `--offset`        | Number of matching logs to skip. Ignored without `--limit`. | `0`               |
 
-**Export errors**
+#### Export errors
 
-| Condition | What happens |
-| --- | --- |
+| Condition                      | What happens                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
 | Corrupt or truncated gzip data | The command reports the log ID, skips the log, and continues. The exported count excludes skipped logs. |
 
 ### Exit codes
 
-| Code | Meaning |
-| --- | --- |
-| `0` | Success, including runs with nothing to process. Skipped IDs during import and skipped corrupt logs during export do not change this code. |
-| `1` | I/O or response parsing error. Also returned if any list file or download fails, even after partial success or a temporary stop. |
-| `2` | Invalid arguments or input. |
-| `3` | `validate` completed and reset at least one invalid or unreadable log. |
-| `130` | Interrupted by the user. |
+| Code  | Meaning                                                                                                                                    |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `0`   | Success, including runs with nothing to process. Skipped IDs during import and skipped corrupt logs during export do not change this code. |
+| `1`   | I/O or response parsing error. Also returned if any list file or download fails, even after partial success or a temporary stop.           |
+| `2`   | Invalid arguments or input.                                                                                                                |
+| `3`   | `validate` completed and reset at least one invalid or unreadable log.                                                                     |
+| `130` | Interrupted by the user.                                                                                                                   |
 
 The following cases also count as success when no errors occur.
 
