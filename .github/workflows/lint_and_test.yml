@@ -47,7 +47,7 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install lint tools
-        run: uv sync --locked --no-default-groups --group hooks --no-install-project
+        run: uv sync --locked --only-group hooks
 
       - name: Run pre-commit hooks
         run: uv run --no-sync prek run --all-files --skip actionlint --skip zizmor
