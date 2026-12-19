@@ -7,12 +7,14 @@ on:
       - develop
     paths:
       - .github/**/*.yml
+      - .pre-commit-config.yaml
   pull_request:
     branches:
       - main
       - develop
     paths:
       - .github/**/*.yml
+      - .pre-commit-config.yaml
   workflow_dispatch:
 
 permissions:

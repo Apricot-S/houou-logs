@@ -5,17 +5,19 @@ Tools to download Houou (Phoenix) logs from tenhou.net
 > [!CAUTION]
 > Tenhou prohibits redistribution of game logs. Do not publish, share, mirror, or redistribute downloaded log data.
 >
-> Source:
+> References:
 >
+> - <https://tenhou.net/sc/raw/>
 > - <https://x.com/i/status/2052271028982931548>
 
+<!-- -->
+
 > [!WARNING]
-> Tenhou allows only **one session** to download logs at a time.  
+> Tenhou allows only **one session** to download logs at a time.
 > Running multiple instances (e.g., via multiple terminals or background processes) **violates Tenhou's terms of use** and may result in access restrictions or bans.
 >
-> This tool is designed to operate with a **single session only**, in accordance with Tenhou's policy.  
-> While it does not prevent concurrent execution at the system level,  
-> **do not attempt to run multiple sessions simultaneously.**
+> This tool is designed to operate with a **single session only**, in accordance with Tenhou's policy.
+> While it does not prevent concurrent execution at the system level, **do not attempt to run multiple sessions simultaneously.**
 >
 > References:
 >
@@ -37,215 +39,225 @@ houou-logs$ uv tool install .
 
 ## Usage
 
+Use `import`, `fetch`, or `yakuman` to add log IDs to a SQLite database.
+Then run `download` with the same database path to retrieve the logs.
+You can check the downloaded XML with `validate` or save it to files with `export`.
+
 > [!NOTE]
-> Databases created with houou-logs **2.1.2 or earlier** are migrated
-> automatically the first time any command is run with this version.
-> Missing log indexes are added while existing indexes and log data are
-> preserved. No reimport is needed.
+> The first command you run on a database created with houou-logs **2.1.2 or earlier** adds any missing indexes automatically.
+> Existing indexes and logs are preserved. No reimport is needed.
 >
 > Creating indexes requires additional disk space and may take some time.
 
-### Import log IDs from an archive (per year)
+### Import log IDs from a yearly archive
 
-Import a list of log IDs into the database.
-
-Each list file inside the ZIP archive is committed after it has been fully
-read and inserted. If a file fails, its pending changes are rolled back and
-the command stops; previously completed files remain saved. You can rerun
-the same archive: existing log IDs are ignored. Invalid IDs are reported and
-skipped. Import does not update the FileIndex used by `fetch`.
-
-> [!NOTE]
->
-> - Houou (Phoenix) games are available starting from 2009.
-> - Fetching yearly archive files from `https://tenhou.net/sc/raw/scrawYYYY.zip` currently returns 404.
->   The `import` command is still available for archive files that have already been obtained.
+Use `import` if you already have a yearly ZIP archive of Houou (Phoenix) log IDs.
 
 ```sh
 houou-logs import <db-path> <archive-path>
 ```
 
-Example:
+**Example** — Import the 2009 archive from the current directory.
 
-Import log IDs for the year 2009.
+```sh
+houou-logs import db/2009.db scraw2009.zip
+```
 
-1. Download the archive file manually: `https://tenhou.net/sc/raw/scraw2009.zip`
-2. Place the file in the current working directory.
-3. Run:
+> [!NOTE]
+> Houou games are available from 2009 onward.
+> The yearly archive URL (`https://tenhou.net/sc/raw/scrawYYYY.zip`) currently returns HTTP 404.
 
-    ```sh
-    houou-logs import db/2009.db scraw2009.zip
-    ```
+#### Rerunning an import
+
+The command saves each list file only after reading and inserting all its entries.
+You can rerun the same archive safely. Existing IDs are ignored.
+Importing IDs does not update the FileIndex used by `fetch`.
+
+| Condition                   | What happens                                                                        |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| Invalid log ID              | The command reports the ID, skips it, and continues.                                |
+| A list file fails to import | The command rolls back changes for that file and stops. Earlier files remain saved. |
 
 ### Fetch latest log IDs
 
-Fetch a list of log IDs into the database.
-
-This command uses Tenhou's FileIndex sizes to skip log files that are already fetched and unchanged.
-
-It also follows Tenhou's 20-minute minimum update interval.
-The default mode and archive mode track their last FileIndex attempt times separately.
-If the same mode is executed again within 20 minutes, the command exits without fetching the FileIndex.
-
-A failed FileIndex request is still recorded as an attempt, so repeated automated runs do not immediately retry against Tenhou.
-
-List file request failures are handled as follows:
-
-- HTTP 408, 429, 5xx, or network errors stop fetching without automatic retries.
-- Other HTTP errors (such as 404) and invalid list file contents are reported per file, and processing continues.
-
-Any `Retry-After` header is displayed as supplied (seconds or an HTTP date); use it as a guide for when to retry.
-
-Successfully imported files remain committed. Failed or unprocessed files remain eligible for a later run, subject to the same 20-minute interval.
-
-The final summary reports inserted IDs and successful and failed list files.
-Partial failure, complete failure, or stopping due to a temporary error returns
-exit code 1. Unprocessed files are excluded from both file counts.
-Unchanged files, a valid empty index or list, lists containing only existing IDs,
-and skips within the 20-minute interval return exit code 0.
-
-#### Fetch log IDs from the latest 7 days (default mode)
+Use `fetch` to add recent log IDs from Tenhou.
+The command compares file sizes in Tenhou's FileIndex to skip unchanged list files.
 
 ```sh
-houou-logs fetch <db-path>
+houou-logs fetch <db-path> [--archive]
 ```
 
-Example:
+| Mode        | Date range                                | Example                                         |
+| ----------- | ----------------------------------------- | ----------------------------------------------- |
+| Default     | Latest 7 days                             | `houou-logs fetch db/current-year.db`           |
+| `--archive` | January 1 of this year through 7 days ago | `houou-logs fetch db/current-year.db --archive` |
 
-```sh
-houou-logs fetch db/current-year.db
-```
+#### Update interval
 
-#### Fetch log IDs from January 1 of the current year until 7 days before the current day (archive mode)
+Wait **20 minutes** between FileIndex requests in the same mode.
+Each mode tracks its own attempts, including failed requests.
+If you run the same mode too soon, the command exits successfully without requesting the FileIndex.
 
-```sh
-houou-logs fetch <db-path> --archive
-```
+#### List file errors
 
-Example:
+| Condition                                                | What happens                                                         |
+| -------------------------------------------------------- | -------------------------------------------------------------------- |
+| HTTP 408, 429, 5xx, or a network error                   | The command counts the file as failed and stops without retrying.    |
+| Other HTTP errors (such as 404) or invalid file contents | The command reports the failed file and continues with the next one. |
 
-```sh
-houou-logs fetch db/current-year.db --archive
-```
+Successful imports remain saved. Run `fetch` again after the update interval to retry failed and pending files.
+If Tenhou sends `Retry-After`, use the displayed delay in seconds or HTTP date to plan your next attempt.
+
+#### Fetch summary
+
+- **Inserted IDs** — New IDs saved to the database.
+- **Files fetched** — List files imported successfully.
+- **Files failed** — List files that failed during retrieval or import.
+
+Neither file count includes unprocessed files.
 
 ### Fetch yakuman log IDs
 
-Fetch log IDs where a yakuman occurred for a specific year and month.
-
-> [!NOTE]
->
-> - Yakuman logs are available starting from October 2006.
-> - Only four-player game logs are available. Three-player games are not included.
-> - Yakuman logs include all tables (four-player only), not just the Houou (Phoenix) table.
+Use `yakuman` to find games with a yakuman in a given month.
 
 ```sh
 houou-logs yakuman <db-path> <year> <month>
 ```
 
-Example:
+**Example** — Fetch IDs for January 2007.
 
 ```sh
 houou-logs yakuman db/yakuman.db 2007 01
 ```
 
+#### Coverage
+
+- Records start in October 2006.
+- The search covers all four-player tables, including Houou (Phoenix).
+- Three-player games are excluded.
+
 ### Download log contents
 
-Download the log contents (mjlog) into the database using previously fetched log IDs.
-
-This command skips logs that are already downloaded and stored, and only fetches log contents for undownloaded IDs that match the specified conditions.
-
-On HTTP 408, 429, or any 5xx response, or a network error, downloading stops immediately without automatic retries.
-The affected ID and remaining IDs stay unprocessed, so a later `download` run can resume. Previously saved logs are preserved.
-If the server sends `Retry-After` (seconds or an HTTP date), it is displayed; wait until that time before restarting.
-
-For other failures, such as HTTP 404 or a response without log content, the entry is marked as processed with an error flag and downloading continues.
-Such entries are skipped by later `download` runs unless they are reset to the undownloaded state.
+Use `download` to store mjlog data for IDs already in the database.
+The command processes only matching IDs that are still marked as undownloaded.
 
 ```sh
 houou-logs download <db-path> [--players <PLAYERS>] [--length <LENGTH>] [--limit <LIMIT>]
 ```
 
-Options:
-
-- `-p`, `--players <PLAYERS>`  
-  Number of players (`4` or `3`). If omitted, both are included.
-- `-l`, `--length <LENGTH>`  
-  Game length: `t` for tonpu (East Only), `h` for hanchan (Two-Wind Match). If omitted, both are included.
-- `--limit <LIMIT>`  
-  Max number of logs to process, including failures. If omitted, all available logs are processed.
-
-Example:
+**Example** — Process up to 50 three-player hanchan logs.
 
 ```sh
 houou-logs download db/2024.db --players 3 --length h --limit 50
 ```
 
-The final summary reports processed, successfully downloaded, and failed counts.
-Processed counts include permanent fetch failures and compression failures; these
-failures do not count as successful downloads. A temporary error stops the run
-and leaves the affected ID unprocessed, outside these counts.
-The exit code is 1 if any log fails or a temporary error stops the run, including
-partial success; otherwise it is 0, including when no logs match.
+#### Download options
 
-### Validate that downloaded logs can be parsed
+| Option            | Values                                                   | Default                        |
+| ----------------- | -------------------------------------------------------- | ------------------------------ |
+| `-p`, `--players` | `4` or `3` players                                       | Both                           |
+| `-l`, `--length`  | `t` for tonpu (East only) or `h` for hanchan (two winds) | Both                           |
+| `--limit`         | Maximum number of logs to process, including failures    | All matching undownloaded logs |
 
-Validate that all downloaded mjlog XML in the database can be parsed correctly.
+#### Download errors
 
-> [!NOTE]
-> Some logs are malformed XML at the source.
-> For example, [#43](https://github.com/Apricot-S/houou-logs/issues/43) reports logs where a `RYUUKYOKU` element contains duplicated `owari` attributes.
+| Condition                                                                    | What happens                                                                                                             |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| HTTP 408, 429, 5xx, or a network error                                       | The command stops without retrying. The affected ID and remaining IDs stay unprocessed.                                  |
+| Other HTTP errors (such as 404), missing log content, or compression failure | The command marks the ID as processed with an error and continues. Later runs skip it until it is reset to undownloaded. |
 
-If an invalid or unreadable log is found, this command resets that log entry to the undownloaded state.
-This allows a later `download` run to fetch it again.
+After a temporary error, run `download` again to resume. Previously saved logs are preserved.
+If Tenhou sends `Retry-After`, wait for the displayed number of seconds or until the displayed HTTP date.
 
-On completion, the command reports the number of logs checked, valid logs,
-invalid logs reset, and all IDs in the DB separately. Pending IDs are not checked.
-The exit code is 0 when all checked logs are valid (including no logs to check),
-3 when invalid logs were reset, 1 on I/O failure, 2 for invalid arguments,
-and 130 on interruption.
+#### Download summary
 
-Resets are saved after each batch of up to 1,000 entries has been validated.
-If validation is interrupted or fails, resets from completed batches remain
-saved; the current batch and unchecked entries remain unchanged.
+- **Processed** — Successful downloads plus failures.
+- **Downloaded** — Logs saved successfully.
+- **Failed** — Permanent retrieval errors and compression failures.
+
+An ID that triggers a temporary stop is excluded from all three counts.
+
+### Validate downloaded logs
+
+Use `validate` to check whether each downloaded mjlog file can be parsed as XML.
+The command skips pending IDs.
 
 ```sh
 houou-logs validate <db-path>
 ```
 
-Example:
+**Example** — Check the logs in the 2024 database.
 
 ```sh
 houou-logs validate db/2024.db
 ```
 
-### Export raw log contents (xml) from DB
+#### Validation errors
 
-Export downloaded log contents (mjlog in XML format) from the database into files.
+| Condition                   | What happens                                                                                          |
+| --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Invalid or unreadable log   | The command resets the ID to undownloaded. Run `download` again to retrieve it.                       |
+| Interruption or I/O failure | Resets from completed batches remain saved. The current batch and unchecked entries remain unchanged. |
 
-This command writes each log as an individual `.xml` file under the specified output directory.
-If an output file already exists, it is overwritten.
-It skips logs that do not match the given conditions, and supports paging with `--limit` and `--offset` for batch processing.
+The command saves resets after each batch of up to **1,000 entries**.
+
+> [!NOTE]
+> Some logs contain malformed XML at the source.
+> For example, [#43](https://github.com/Apricot-S/houou-logs/issues/43) reports duplicate `owari` attributes on a `RYUUKYOKU` element.
+
+#### Validation summary
+
+- **Checked** — Downloaded logs examined.
+- **Valid** — Logs that parsed successfully.
+- **Reset** — Invalid or unreadable logs marked for download again.
+- **Total IDs** — All IDs in the database, including pending ones.
+
+### Export downloaded logs as XML
+
+Use `export` to write one `.xml` file per matching log to the output directory.
+**Existing files with the same names are overwritten.**
 
 ```sh
 houou-logs export <db-path> <output-dir> [--players <PLAYERS>] [--length <LENGTH>] [--limit <LIMIT>] [--offset <OFFSET>]
 ```
 
-Options:
-
-- `-p`, `--players <PLAYERS>`  
-  Number of players (`4` or `3`). If omitted, both are included.
-- `-l`, `--length <LENGTH>`  
-  Game length: `t` for tonpu (East Only), `h` for hanchan (Two-Wind Match). If omitted, both are included.
-- `--limit <LIMIT>`  
-  Max number of logs to export. If omitted, all available logs are exported.
-- `--offset <OFFSET>`  
-  Number of logs to skip before starting export. Default is `0`. Ignored if `--limit` is not specified.
-
-Example:
+**Example** — Skip the first 50 four-player tonpu logs and export up to 100 more.
 
 ```sh
 houou-logs export db/2024.db xml/2024/4p/tonpu --players 4 --length t --limit 100 --offset 50
 ```
+
+#### Export options
+
+| Option            | Values                                                      | Default           |
+| ----------------- | ----------------------------------------------------------- | ----------------- |
+| `-p`, `--players` | `4` or `3` players                                          | Both              |
+| `-l`, `--length`  | `t` for tonpu (East only) or `h` for hanchan (two winds)    | Both              |
+| `--limit`         | Maximum number of logs to export                            | All matching logs |
+| `--offset`        | Number of matching logs to skip. Ignored without `--limit`. | `0`               |
+
+#### Export errors
+
+| Condition                      | What happens                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Corrupt or truncated gzip data | The command reports the log ID, skips the log, and continues. The exported count excludes skipped logs. |
+
+### Exit codes
+
+| Code  | Meaning                                                                                                                                    |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `0`   | Success, including runs with nothing to process. Skipped IDs during import and skipped corrupt logs during export do not change this code. |
+| `1`   | I/O or response parsing error. Also returned if any list file or download fails, even after partial success or a temporary stop.           |
+| `2`   | Invalid arguments or input.                                                                                                                |
+| `3`   | `validate` completed and reset at least one invalid or unreadable log.                                                                     |
+| `130` | Interrupted by the user.                                                                                                                   |
+
+The following cases also count as success when no errors occur.
+
+- `fetch` skips a request within the 20-minute interval, finds no changes, or receives a valid empty index or list.
+- `fetch` finds only IDs already in the database.
+- `download` finds no matching IDs.
+- `validate` finds no logs to check.
 
 ## Acknowledgments
 
