@@ -8,7 +8,7 @@ Tools to download Houou (Phoenix) logs from tenhou.net
 > References:
 >
 > - <https://tenhou.net/sc/raw/>
-> - <https://x.com/i/status/2052271028982931548>
+> - <https://x.com/tsuno_s/status/2052271028982931548>
 
 <!-- -->
 
